@@ -62,9 +62,10 @@ def activity(routers):
         step += 1
         for router in routers.values():
             router.cpu = random.randint(8, 35)
-        login = random.choice([r['name'] for r in centro.tables['/ppp/active']])
-        centro.disconnect(login); centro.log('pppoe,ppp,info', f'<pppoe-{login}>: terminating... - peer is not responding')
-        centro.connect(login)
+        if step % 4 == 1:
+            login = random.choice([r['name'] for r in centro.tables['/ppp/active']])
+            centro.disconnect(login); centro.log('pppoe,ppp,info', f'<pppoe-{login}>: terminating... - peer is not responding')
+            centro.connect(login)
         if step % 24 == 6:
             north = {r['user'] for r in centro.tables['/interface/pppoe-server'] if r['service'] == 'norte'}
             dropped = sorted(north)

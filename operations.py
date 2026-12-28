@@ -258,15 +258,20 @@ class Operations:
             total = len(set(logins) | others)
             return len(logins) >= config['outage_min'] and len(logins) * 100 >= config['outage_pct'] * total
 
+        # An interface already under alert keeps its own members; only the rest can open another alert.
+        for row in [a for a in active if a['scope']]:
+            members = set(json.loads(row['members'])) | set(groups.pop(row['scope'], {}))
+            db.execute('UPDATE alerts SET affected=?,members=? WHERE id=?', (len(members), json.dumps(sorted(members)), row['id']))
         everyone = {login: ended for group in groups.values() for login, ended in group.items()}
         hit = [name for name, logins in groups.items() if name and collective(logins, base.get(name, set()))]
         found = []
-        if len(hit) == 1 and len(groups[hit[0]]) >= 0.8 * len(everyone):
+        rest = {login: ended for login, ended in everyone.items() if hit and login not in groups[hit[0]]}
+        if len(hit) == 1 and not collective(rest, online):
             found = [(hit[0], groups[hit[0]])]
         elif hit or collective(everyone, online):
             found = [('', everyone)]
         for scope, logins in found:
-            row = next((a for a in active if a['scope'] == scope or not a['scope']), None)
+            row = next((a for a in active if not a['scope']), None)
             if row:
                 members = sorted(set(json.loads(row['members'])) | set(logins))
                 db.execute('UPDATE alerts SET affected=?,members=? WHERE id=?', (len(members), json.dumps(members), row['id']))

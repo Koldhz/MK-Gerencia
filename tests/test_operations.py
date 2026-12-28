@@ -61,6 +61,18 @@ class OperationsTests(unittest.TestCase):
         self.observe(later(south, 180) + [{**r, 'seconds': 70} for r in north], T + 180)
         self.assertEqual(len(self.ops.alerts(now=T + 180)), 1)
 
+    def test_unrelated_reconnections_do_not_split_or_blur_an_outage(self):
+        north = [session(f'n{i}', 5000, 'ether2') for i in range(10)]
+        south = [session(f's{i}', 5000, 'ether3') for i in range(30)]
+        self.observe(north + south, T)
+        for minute in range(1, 5):
+            flapped = {f's{i}' for i in range(minute)}
+            self.observe([{**r, 'seconds': 5 if r['login'] in flapped else 5000 + 60 * minute} for r in south], T + 60 * minute)
+        alert, = self.ops.alerts(now=T + 240)
+        self.assertEqual((alert['scope'], alert['affected']), ('ether2', 10))
+        self.observe([], T + 300)
+        self.assertEqual({(a['scope'], a['affected']) for a in self.ops.alerts(True, now=T + 300)}, {('ether2', 10), ('ether3', 30)})
+
     def test_few_disconnections_are_not_collective(self):
         rows = [session(f'c{n}', 5000) for n in range(100)]
         self.observe(rows, T)
