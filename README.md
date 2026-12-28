@@ -6,6 +6,8 @@ Painel web gratuito, independente e auto-hospedado para pequenos provedores de i
 
 Versão 0.8.0 — Community Edition, em homologação.
 
+![Visão geral do painel com dados fictícios](docs/painel.jpg)
+
 ## O que ele faz
 
 - **Clientes e planos PPPoE:** criar, editar, trocar plano, bloquear e desconectar com confirmação.

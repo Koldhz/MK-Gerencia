@@ -1,4 +1,26 @@
-# Validação 0.5.2 — 2026-10-23
+# Validação 0.8.0 — 2026-12-28
+
+| O que foi verificado | Como | Resultado |
+|---|---|---|
+| Backend | 118 testes Python em Windows e Ubuntu 24.04 | Aprovados. Também aprovados com Flask 3.1.3 e cryptography 51.0.1 |
+| Interface | 19 testes JavaScript | Aprovados |
+| Protocolo RouterOS | API sobre TLS real contra um RouterOS simulado; 300 clientes | Coleta completa, certificado não confiável recusado, erro de permissão tratado |
+| Telas novas | Demonstração no navegador, 1360 px e 375 px | Navegação, reserva DHCP, conflito de IP, diagnóstico, alerta de queda e criação de backup conferidos |
+| Instalação nova | CI, Ubuntu 24.04 com systemd e nginx reais | Instalar, ativar a conta, fazer backup e restaurar |
+| Atualização e reversão | CI: 0.5.2 para 0.8.0 e volta | Conta e preferências preservadas nos dois sentidos |
+| Segredos | gitleaks na árvore e no histórico | Nenhum encontrado |
+
+## O que ainda não foi testado
+
+- **RouterOS real**, 6.49 ou 7. O simulador reproduz o protocolo e os campos usados, mas não substitui um equipamento de laboratório.
+- Emissão de certificado público (ACME) com domínio real.
+- Instalação em Debian 13.
+- Capacidade com muitos clientes por longos períodos.
+- Revisão independente de segurança.
+
+Nenhum MikroTik real foi acessado durante o desenvolvimento.
+
+## Histórico: validação 0.5.2 — 2026-10-23
 
 | Critério | Evidência | Resultado e limite |
 |---|---|---|
