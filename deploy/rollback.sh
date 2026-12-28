@@ -14,6 +14,7 @@ systemctl stop mk-gerencia
 ln -sfn "$previous" /opt/mk-gerencia/current.restore
 mv -Tf /opt/mk-gerencia/current.restore /opt/mk-gerencia/current
 systemctl restart mk-gerencia
+python3 -B "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/health.py" || { echo 'A versão anterior não respondeu. Confira: journalctl -u mk-gerencia'; exit 1; }
 systemctl start mk-gerencia-tls.timer
 if [[ -f "$previous/domain_config.py" ]]; then systemctl start mk-gerencia-domain.path; fi
 echo 'Código anterior restaurado. Dados e credenciais atuais preservados.'
