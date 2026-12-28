@@ -11,6 +11,7 @@ Não abra issues públicas com credenciais, dados pessoais ou passos explorávei
 - A prévia `server.py` permanece em loopback, sem autenticação de produção. Não faça port-forward para ela.
 - Na implantação, restrinja o acesso à VM e à API-SSL por VPN/rede de gestão. Habilite somente os privilégios necessários; `write` e `sensitive` são destinados aos recursos administrativos que os exigem.
 - Não desabilite a validação TLS. Confira a CA e identidade do roteador; preserve a chave de cifragem fora do Git.
+- Mantenha a VM atualizada. A instalação usa Flask, Werkzeug e cryptography dos pacotes apt, corrigidos pela distribuição. Não os troque pelas mesmas versões do PyPI (3.0.2, 3.0.1 e 41.0.7), que têm vulnerabilidades conhecidas.
 - Proteja o estado do servidor e backups, inclusive arquivos de contas e de credenciais. Mantenha logs e exports sanitizados.
 - O backup do painel é cifrado com a senha definida pelo administrador. Use uma senha longa e guarde-a separada do arquivo.
 - O registro de ações não guarda senhas. Quem tem root na VM pode alterá-lo; ele não substitui um log externo.

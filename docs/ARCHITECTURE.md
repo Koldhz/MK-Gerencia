@@ -79,4 +79,6 @@ node --test tests/ui.test.cjs
 
 A CI também instala, atualiza, restaura e reverte o painel em uma máquina descartável (`tests/deploy_check.py`). Não rode esse roteiro em uma instalação em uso.
 
+`tests/browser-review.cjs` é um roteiro manual antigo, fora da CI, e precisa de ajustes antes de ser usado.
+
 Os dados de teste são sintéticos. Não execute testes contra roteadores de produção.

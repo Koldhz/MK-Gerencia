@@ -11,7 +11,7 @@ cd mk-gerencia-0.8.0-ubuntu-24.04
 sudo bash deploy/install.sh
 ```
 
-Confirme o IP de acesso sugerido. Atrás de NAT, informe o IP público usado para acessar e encaminhe portas necessárias. O script instala dependências oficiais apt (Universe no Ubuntu), valida testes, cria serviço, contas e certificados e imprime o endereço de acesso. Não altera regras de firewall, NAT, SSH ou a CCR.
+Confirme o IP de acesso sugerido. Atrás de NAT, informe o IP público usado para acessar e encaminhe portas necessárias. O script instala dependências oficiais apt (Universe no Ubuntu), valida testes, cria serviço, contas e certificados e imprime o endereço de acesso. Não altera regras de firewall, NAT, SSH ou o MikroTik.
 
 Primeiro acesso: admin / mkgerencia mais o código único exibido na instalação. A senha padrão sozinha não ativa a conta. Troque por senha de no mínimo 12 caracteres com maiúscula, minúscula, número e símbolo. O código é invalidado após essa troca e deixa de aparecer no login. Novos usuários também precisam trocar a senha temporária.
 
