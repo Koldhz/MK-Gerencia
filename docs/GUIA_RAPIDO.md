@@ -13,9 +13,9 @@ python tools/package.py --target ubuntu-24.04
 Os arquivos ficam na pasta dist. Copie os dois para a VM e execute:
 
 ```bash
-sha256sum -c mk-gerencia-0.5.2-ubuntu-24.04.tar.gz.sha256
-tar -xzf mk-gerencia-0.5.2-ubuntu-24.04.tar.gz
-cd mk-gerencia-0.5.2-ubuntu-24.04
+sha256sum -c mk-gerencia-0.8.0-ubuntu-24.04.tar.gz.sha256
+tar -xzf mk-gerencia-0.8.0-ubuntu-24.04.tar.gz
+cd mk-gerencia-0.8.0-ubuntu-24.04
 sudo bash deploy/install.sh
 ```
 
@@ -38,30 +38,32 @@ Não instale diretamente no servidor Proxmox. Mantenha o painel e a API-SSL na r
 
 O teste não altera clientes. Não execute o gerador inicial novamente em um roteador já configurado.
 
+Para adicionar outro MikroTik, repita o processo escolhendo **Um novo MikroTik** e dando um nome e um local.
+
+O ping do diagnóstico precisa da permissão `test`. Se quiser usá-lo, abra WinBox → System → Users → Groups e marque **test** no grupo exclusivo da API.
+
 ## 3. Fazer backup
 
-**Método mais simples disponível hoje:** faça um backup completo da VM dedicada pelo seu sistema de virtualização (por exemplo, Proxmox, se utilizado).
+1. Abra **Backup** e defina a senha dos backups. **Sem essa senha não há como restaurar.** Guarde-a fora da VM.
+2. Clique em **Criar backup agora** e baixe o arquivo.
+3. Se quiser, use **Agendar** para criar cópias automáticas.
 
-- Use um destino de backup privado, separado da VM, com espaço suficiente.
-- Agende backups regulares e guarde ao menos uma cópia independente.
-- Para obter uma cópia consistente, prefira backup da VM desligada numa janela de manutenção, ou um método de backup consistente homologado pelo operador.
-- O backup contém contas do painel, conexão cifrada, chave de cifragem, configurações e certificados. Proteja-o como informação confidencial.
+O arquivo é cifrado e contém contas, conexões, preferências, histórico e registro de ações. As cópias agendadas ficam na própria VM; baixe uma regularmente para outro lugar.
 
-O atualizador também cria um backup privado em `/var/backups/mk-gerencia/` antes de trocar a versão. Esse backup fica no servidor e não substitui uma cópia fora dele.
+**Não entram no backup:** a configuração do MikroTik, o domínio e os certificados da VM. Faça o backup do equipamento separadamente. Um backup completo da VM pelo sistema de virtualização continua recomendado.
 
-**Importante:** o backup do painel não contém necessariamente a configuração completa nem os cadastros do MikroTik. O backup do equipamento deve ser feito separadamente.
+O atualizador também cria uma cópia privada em `/var/backups/mk-gerencia/` antes de trocar a versão.
 
 ## 4. Restaurar
 
-1. Identifique o backup da VM e a data desejada.
-2. Antes de substituir uma VM em uso, faça uma cópia dela para permitir voltar atrás.
-3. Restaure inicialmente como outra VM, com a rede de produção isolada para evitar conflito de IP e acesso ao MikroTik.
-4. Verifique se o painel abre, se as contas funcionam e se as configurações foram recuperadas.
-5. Só então substitua a VM antiga, evitando executar ambas simultaneamente na mesma rede.
+1. Em **Backup**, use **Enviar arquivo** ou escolha um arquivo da lista.
+2. Informe a senha e confira a data, a versão e o conteúdo mostrados.
+3. Digite `RESTAURAR` para confirmar. O painel guarda antes uma cópia do estado atual.
+4. Entre novamente com uma conta do backup e confira os MikroTiks.
 
-Se o problema aconteceu durante uma atualização do painel, consulte [como reverter a versão](../deploy/UPDATE.md). A recuperação manual de arquivos precisa manter a chave e os dados cifrados do mesmo backup.
+Para mudar de servidor, instale o painel na nova VM, faça o primeiro acesso e restaure o arquivo. Não deixe as duas VMs ligadas ao mesmo tempo sem necessidade.
 
-Ainda não existe um botão ou assistente próprio de backup/restauração no MK Gerência. É uma melhoria planejada; o método atual mais simples é o backup integral da VM. Os procedimentos precisam ser homologados em ambiente isolado.
+Se o problema aconteceu durante uma atualização, consulte [como reverter a versão](../deploy/UPDATE.md).
 
 ## 5. Atualizar
 

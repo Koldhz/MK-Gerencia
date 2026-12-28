@@ -1,4 +1,10 @@
-# Release 0.5.2
+# Release 0.8.0
+
+Gestão de DHCP com reservas e verificação de conflito; vários MikroTiks com nome e local; histórico de conexões coletado em segundo plano; diagnóstico individual com ping opcional; quedas coletivas e alertas com limites configuráveis e silêncio para manutenção; monitoramento de equipamentos e interfaces; relatórios em CSV; registro de ações; backup cifrado com agendamento e restauração guiada; demonstração local com dados fictícios.
+
+Preserva contas, conexão, certificados e domínio da 0.5.2. Classificação: **homologação**. Testada com RouterOS simulado; RouterOS real, ACME e Debian 13 ainda não foram ensaiados. Detalhes em VALIDATION.md.
+
+## Histórico: release 0.5.2
 
 Login centralizado com imagem local de fibra óptica; tipografia ampliada; edição do nome do provedor em Configurações; busca de clientes na visão geral; Ver todos destacado; Detalhes maior e demais ações uniformes, com desconexão em vermelho.
 

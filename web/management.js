@@ -20,7 +20,7 @@ async function setupAccount(){
   try{account=(await apiRequest('api/me')).user;if(account.must_change){$('#main').innerHTML='<div class="empty">Troca de senha obrigatória antes de acessar os dados.</div>';passwordEditor(true);return false;}providerName=(await apiRequest('api/provider')).name;if(isAdmin()&&providerName==='Meu provedor'){try{const previous=localStorage.getItem('mk-provider-name');if(previous?.trim()){providerName=(await apiRequest('api/provider',{name:previous})).name;localStorage.removeItem('mk-provider-name');}}catch{}}$('#account-label').textContent=account.username;render();return true;}
   catch{location.assign(new URL('login',document.baseURI));return false;}
 }
-function planSelect(selected=''){return `<label class="field">Plano<select name="profile" required>${selected&&!state.plans.some(p=>p.name===selected)?`<option value="${esc(selected)}" selected>Manter perfil atual (${esc(selected)})</option>`:''}${state.plans.map(p=>`<option value="${esc(p.name)}" ${p.name===selected?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`;}
+function planSelect(selected='',router){const plans=state.plans.filter(p=>!router||p.router===router).filter((p,i,all)=>all.findIndex(x=>x.name===p.name)===i);return `<label class="field">Plano<select name="profile" required>${selected&&!plans.some(p=>p.name===selected)?`<option value="${esc(selected)}" selected>Manter perfil atual (${esc(selected)})</option>`:''}${plans.map(p=>`<option value="${esc(p.name)}" ${p.name===selected?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`;}
 async function changeRouter(data){
   if(liveBusy)throw Error('Aguarde a atualização atual e tente novamente.');
   liveBusy=true;
@@ -30,13 +30,13 @@ async function changeRouter(data){
 function clientEditor(id,onlyPlan=false){
   const client=state.clients.find(c=>c.id===id);
   const action=onlyPlan?'client-plan':client?'client-update':'client-create';
-  let html=planSelect(client?.plan);
-  if(!onlyPlan)html=editField('Login PPPoE','name',client?.login||'')+editField(client?'Nova senha PPPoE (opcional)':'Senha PPPoE','password','','password',!client)+editField('Nome / observação','comment',client?.name||'','text',false)+html+(client?`<label class="field">Situação<select name="disabled"><option value="false">Liberado</option><option value="true" ${client.status==='bloqueado'?'selected':''}>Bloqueado</option></select></label>`:'');
+  let html=planSelect(client?.plan,client?.router);
+  if(!onlyPlan)html=(client?'':routerField())+editField('Login PPPoE','name',client?.login||'')+editField(client?'Nova senha PPPoE (opcional)':'Senha PPPoE','password','','password',!client)+editField('Nome / observação','comment',client?.name||'','text',false)+html+(client?`<label class="field">Situação<select name="disabled"><option value="false">Liberado</option><option value="true" ${client.status==='bloqueado'?'selected':''}>Bloqueado</option></select></label>`:'');
   actionDialog(onlyPlan?'Trocar plano do cliente':client?'Editar PPPoE':'Criar PPPoE',html+'<p class="note">A alteração pode depender da próxima conexão do cliente. O painel não derruba sessões ativas automaticamente.</p>',async data=>{data.action=action;if(client)data.id=client.id;if('disabled' in data)data.disabled=data.disabled==='true';await changeRouter(data);});
 }
 function planEditor(id){
   const plan=state.plans.find(p=>p.id===id);
-  actionDialog(plan?'Editar plano':'Criar plano',editField('Nome do perfil','name',plan?.name||'')+editField('Rate limit RouterOS (ex.: 100M/100M)','rate_limit',plan?.rateLimit||'','text',false)+editField('Endereço local','local_address',plan?.localAddress||'','text',false)+editField('Endereço remoto / pool','remote_address',plan?.remoteAddress||'','text',false)+'<p class="note">Editar a velocidade afeta os clientes vinculados conforme as regras do RouterOS. Perfis existentes mantêm o nome.</p>',async data=>{data.action=plan?'plan-update':'plan-create';if(plan)data.id=plan.id;await changeRouter(data);});
+  actionDialog(plan?'Editar plano':'Criar plano',(plan?'':routerField())+editField('Nome do perfil','name',plan?.name||'')+editField('Rate limit RouterOS (ex.: 100M/100M)','rate_limit',plan?.rateLimit||'','text',false)+editField('Endereço local','local_address',plan?.localAddress||'','text',false)+editField('Endereço remoto / pool','remote_address',plan?.remoteAddress||'','text',false)+'<p class="note">Editar a velocidade afeta os clientes vinculados conforme as regras do RouterOS. Perfis existentes mantêm o nome.</p>',async data=>{data.action=plan?'plan-update':'plan-create';if(plan)data.id=plan.id;await changeRouter(data);});
   if(plan)$('#fields [name=name]').readOnly=true;
 }
 async function disconnectClient(id){

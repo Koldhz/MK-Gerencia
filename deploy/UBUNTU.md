@@ -5,9 +5,9 @@ Use VM dedicada no Proxmox. Para instalação existente, siga UPDATE.md. O insta
 Copie o arquivo e o SHA256 para a mesma pasta na VM:
 
 ```bash
-sha256sum -c mk-gerencia-0.5.2-ubuntu-24.04.tar.gz.sha256
-tar -xzf mk-gerencia-0.5.2-ubuntu-24.04.tar.gz
-cd mk-gerencia-0.5.2-ubuntu-24.04
+sha256sum -c mk-gerencia-0.8.0-ubuntu-24.04.tar.gz.sha256
+tar -xzf mk-gerencia-0.8.0-ubuntu-24.04.tar.gz
+cd mk-gerencia-0.8.0-ubuntu-24.04
 sudo bash deploy/install.sh
 ```
 

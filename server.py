@@ -10,8 +10,8 @@ import threading
 from http.cookies import SimpleCookie, CookieError
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
-from topology import session_locations
-from snapshot import normalize_snapshot
+from snapshot import normalize_snapshot, uptime_seconds
+from network import normalize_dhcp, normalize_health, normalize_interfaces, normalize_sessions
 from live_sessions import LIVE, SessionExpired, cleanup_loop
 
 ROOT = Path(__file__).parent / 'web'
@@ -87,6 +87,41 @@ class RouterAPI:
                 rows.append(dict(w[1:].split('=', 1) for w in sentence[1:] if w.startswith('=') and '=' in w[1:]))
         raise ValueError('Resposta excedeu o limite.')
 
+def collect_snapshot(api, resource, monitor_interface=None):
+    """All reads of one collection. Works on any object with RouterAPI.command."""
+    secrets = api.command('/ppp/secret/print', '=.proplist=.id,name,profile,service,disabled,comment')
+    sessions = api.command('/ppp/active/print', '=.proplist=name,service,caller-id,address,uptime', '?service=pppoe')
+    profiles = api.command('/ppp/profile/print', '=.proplist=.id,name,rate-limit,local-address,remote-address')
+    warnings, missing = [], set()
+    def optional(path, properties, label, *query):
+        try: return api.command(path, '=.proplist=' + properties, *query)
+        except RouterCommandError:
+            missing.add(label)
+            message = label + ': leitura indisponível ou sem permissão.'
+            if message not in warnings: warnings.append(message)
+            return []
+    logs = optional('/log/print', 'time,topics,message', 'Logs')
+    leases = optional('/ip/dhcp-server/lease/print', '.id,address,active-address,mac-address,active-mac-address,host-name,server,active-server,status,expires-after,last-seen,dynamic,disabled,comment', 'DHCP')
+    dhcp_servers = optional('/ip/dhcp-server/print', 'name,interface,address-pool,lease-time,disabled', 'DHCP')
+    pools = optional('/ip/pool/print', 'name,ranges', 'Pools de endereços')
+    # Dynamic per-client interfaces are excluded on the router to keep the answer small.
+    interfaces = optional('/interface/print', 'name,type,comment,running,disabled,rx-byte,tx-byte,rx-error,tx-error,rx-drop,tx-drop', 'Interfaces', '?type=pppoe-in', '?#!')
+    tunnels = optional('/interface/pppoe-server/print', 'user,service', 'Servidores PPPoE')
+    pppoe_servers = optional('/interface/pppoe-server/server/print', 'service-name,interface', 'Servidores PPPoE')
+    snapshot = normalize_snapshot(secrets,sessions,profiles,logs,[],[],resource,warnings)
+    snapshot['dhcp'] = normalize_dhcp(leases, dhcp_servers, pools, sessions, 'DHCP' not in missing)
+    snapshot['interfaces'] = normalize_interfaces(interfaces)
+    snapshot['health'] = normalize_health(resource)
+    snapshot['sessions'] = normalize_sessions(sessions, tunnels, pppoe_servers)
+    snapshot['routerUptime'] = uptime_seconds(resource.get('uptime', ''))
+    if monitor_interface:
+        from router_actions import read_traffic
+        try: snapshot['traffic'] = read_traffic(api, monitor_interface)
+        except (ValueError, KeyError):
+            snapshot['traffic'] = {'interface':monitor_interface, 'rx_bps':None, 'tx_bps':None}
+            warnings.append('Tráfego indisponível. Confira a interface em Configurações.')
+    return snapshot
+
 def test_connection(data, topology=False, *, authorized=False, ca_pem=None, operation=None, monitor_interface=None):
     host = str(ipaddress.ip_address(data.get('host', '')))
     port = int(data.get('port', 8729))
@@ -115,28 +150,9 @@ def test_connection(data, topology=False, *, authorized=False, ca_pem=None, oper
             if operation is not None:
                 from router_actions import execute
                 return execute(api, operation)
-            rows = api.command('/system/resource/print', '=.proplist=version,board-name,uptime')
+            rows = api.command('/system/resource/print', '=.proplist=version,board-name,uptime,cpu-load,free-memory,total-memory')
             if topology:
-                secrets = api.command('/ppp/secret/print', '=.proplist=.id,name,profile,service,disabled,comment')
-                sessions = api.command('/ppp/active/print', '=.proplist=name,service,caller-id,address,uptime', '?service=pppoe')
-                profiles = api.command('/ppp/profile/print', '=.proplist=.id,name,rate-limit,local-address,remote-address')
-                warnings = []
-                def optional(path, properties, label):
-                    try: return api.command(path, '=.proplist=' + properties)
-                    except RouterCommandError:
-                        warnings.append(label + ': leitura indisponível ou sem permissão.')
-                        return []
-                vlans = []
-                hosts = []
-                logs = optional('/log/print', 'time,topics,message', 'Logs')
-                snapshot = normalize_snapshot(secrets,sessions,profiles,logs,vlans,hosts,rows[0] if rows else {},warnings)
-                if monitor_interface:
-                    from router_actions import read_traffic
-                    try: snapshot['traffic'] = read_traffic(api, monitor_interface)
-                    except (ValueError, KeyError):
-                        snapshot['traffic'] = {'interface':monitor_interface, 'rx_bps':None, 'tx_bps':None}
-                        warnings.append('Tráfego indisponível. Confira a interface em Configurações.')
-                return snapshot
+                return collect_snapshot(api, rows[0] if rows else {}, monitor_interface)
     if not rows: raise ValueError('Sem dados de identificação na resposta.')
     return {'ok': True, 'resource': rows[0], 'message': 'API autenticada com TLS validado. Conecte o monitoramento para carregar o painel.'}
 
@@ -177,6 +193,7 @@ class Handler(BaseHTTPRequestHandler):
         files = {'/': ('index.html', 'text/html; charset=utf-8'), '/app.js': ('app.js', 'text/javascript; charset=utf-8'), '/style.css': ('style.css', 'text/css; charset=utf-8')}
         files.update({'/corporate.css': ('corporate.css', 'text/css; charset=utf-8'), '/mk-logo.png': ('mk-logo.png', 'image/png'), '/login-background.png': ('login-background.png', 'image/png')})
         files['/management.js'] = ('management.js', 'text/javascript; charset=utf-8')
+        files['/operations.js'] = ('operations.js', 'text/javascript; charset=utf-8')
         files['/features.js'] = ('features.js', 'text/javascript; charset=utf-8')
         item = files.get(self.path.split('?')[0])
         if not item: return self.reply(404, {'error': 'Não encontrado.'})

@@ -9,7 +9,7 @@ case "$ID:$VERSION_ID" in
 esac
 command -v systemctl >/dev/null
 package_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-release_dir='/opt/mk-gerencia/releases/0.5.2'
+release_dir='/opt/mk-gerencia/releases/0.8.0'
 for target in "$release_dir" /etc/mk-gerencia /var/lib/mk-gerencia /etc/nginx/sites-enabled/mk-gerencia /etc/nginx/sites-available/mk-gerencia; do
   [[ ! -e "$target" ]] || { echo "Já existe: $target. Instalação interrompida para preservar os dados."; exit 1; }
 done
@@ -33,10 +33,10 @@ python3 -c 'import ipaddress,sys; a=ipaddress.ip_address(sys.argv[1]); assert a.
 (cd "$package_dir" && python3 -B -m unittest discover -s tests -v)
 getent passwd mk-gerencia >/dev/null || useradd --system --user-group --home-dir /var/lib/mk-gerencia --shell /usr/sbin/nologin mk-gerencia
 install -d -m 0755 /opt/mk-gerencia/releases "$release_dir" "$release_dir/web" "$release_dir/deploy"
-for file in server.py panel.py accounts.py router_actions.py domain_config.py topology.py snapshot.py live_sessions.py; do
+for file in server.py panel.py accounts.py router_actions.py domain_config.py topology.py snapshot.py live_sessions.py network.py operations.py backup.py; do
   install -m 0644 "$package_dir/$file" "$release_dir/$file"
 done
-for asset in index.html login.html app.js features.js management.js login.js style.css corporate.css mk-logo.png login-background.png; do
+for asset in index.html login.html app.js features.js operations.js management.js login.js style.css corporate.css mk-logo.png login-background.png; do
   install -m 0644 "$package_dir/web/$asset" "$release_dir/web/$asset"
 done
 install -m 0644 "$package_dir/deploy/bootstrap.py" "$release_dir/deploy/bootstrap.py"

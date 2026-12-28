@@ -1,21 +1,29 @@
-# Atualizar para MK Gerência 0.5.2
+# Atualizar para MK Gerência 0.8.0
 
-Para instalação existente 0.4.0, 0.5.0 ou 0.5.1, inclusive com patch de tutorial 0.4.1, em Ubuntu Server 24.04 LTS ou Debian 13. O atualizador não redefine senha, não executa bootstrap, não modifica cadastros do MikroTik e não remove a conexão. Não execute install.sh para atualizar.
+Para instalação existente 0.4.0 a 0.5.2, inclusive com patch de tutorial 0.4.1, em Ubuntu Server 24.04 LTS ou Debian 13. O atualizador não redefine senha, não executa bootstrap, não modifica cadastros do MikroTik e não remove a conexão. Não execute install.sh para atualizar.
 
 Copie **os dois arquivos abaixo** por SFTP/SCP para a mesma pasta na VM. Se `ls` não mostrar ambos, transfira antes de executar.
 
 ```bash
-sha256sum -c mk-gerencia-update-0.5.2-ubuntu-24.04.tar.gz.sha256
-tar -xzf mk-gerencia-update-0.5.2-ubuntu-24.04.tar.gz
-cd mk-gerencia-update-0.5.2-ubuntu-24.04
+sha256sum -c mk-gerencia-update-0.8.0-ubuntu-24.04.tar.gz.sha256
+tar -xzf mk-gerencia-update-0.8.0-ubuntu-24.04.tar.gz
+cd mk-gerencia-update-0.8.0-ubuntu-24.04
 sudo bash deploy/update.sh
 ```
 
-O processo confere hashes internos, executa testes locais, instala Certbot do apt oficial, copia o runtime para uma nova release e pausa o serviço brevemente. Faz backup privado em `/var/backups/mk-gerencia/DATA-ID`, preservando `/etc/mk-gerencia`, `/var/lib/mk-gerencia` e nginx; então troca o link current e verifica a resposta do login por socket Unix. O esquema SQLite continua versão 1; novas preferências usam a tabela settings existente. A CA privada, credenciais criptografadas e contas permanecem nos diretórios originais.
+O processo confere hashes internos, executa testes locais, instala Certbot do apt oficial, copia o runtime para uma nova release e pausa o serviço brevemente. Faz backup privado em `/var/backups/mk-gerencia/DATA-ID`, preservando `/etc/mk-gerencia`, `/var/lib/mk-gerencia` e nginx; então troca o link current e verifica a resposta do login por socket Unix. O banco de contas não muda de esquema. A 0.8.0 cria `operations.db` para histórico, alertas e registro de ações, e o MikroTik já conectado continua funcionando. A CA privada, credenciais criptografadas e contas permanecem nos diretórios originais.
 
 Se a nova versão não responder, o script tenta restaurar o link anterior e reiniciar o serviço. Não remove automaticamente uma release parcialmente copiada para tentar novamente: confira o journal e o backup antes de repetir. Após sucesso, entre novamente e use Ctrl+F5. Confirme nome do provedor, clientes, permissões e atualização automática.
 
-## Novos recursos
+## O que muda na 0.8.0
+
+- Novas telas: DHCP, Monitoramento, Alertas, Histórico, Relatórios, Registro de ações e Backup.
+- O MikroTik atual aparece como "MikroTik principal". Mude o nome e o local em Configurações.
+- O histórico começa a contar a partir da atualização. O painel passa a consultar o MikroTik em segundo plano a cada 60 segundos; o intervalo pode ser alterado.
+- Reservas DHCP usam a permissão write. O ping do diagnóstico precisa de **test** no grupo exclusivo da API.
+- Ao reverter para 0.5.2, o MikroTik principal continua conectado. Os demais e o histórico ficam guardados, mas só aparecem na 0.8.0.
+
+## Configurações úteis
 
 1. Em Configurações → Tráfego atual, escolha a WAN/uplink e salve. Compare RX/TX com WinBox → Interfaces. Download = RX, upload = TX na interface escolhida; outra topologia pode inverter o significado em relação ao cliente.
 2. Para Mostrar senha PPPoE, em WinBox → System → Users → Groups, adicione **sensitive** ao grupo exclusivo da API, mantendo read/write/api. Não altere grupos compartilhados sem revisar os usuários. A senha só é consultada ao clicar, para administrador.

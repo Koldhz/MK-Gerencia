@@ -5,11 +5,11 @@ umask 077
 source /etc/os-release
 case "$ID:$VERSION_ID" in debian:13|ubuntu:24.04) ;; *) echo 'Requer Debian 13 ou Ubuntu 24.04 LTS.'; exit 1;; esac
 package_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-release_dir='/opt/mk-gerencia/releases/0.5.2'
+release_dir='/opt/mk-gerencia/releases/0.8.0'
 [[ -L /opt/mk-gerencia/current ]] || { echo 'Instalação existente não encontrada.'; exit 1; }
 previous="$(readlink -f /opt/mk-gerencia/current)"
 [[ "$(dirname "$previous")" == /opt/mk-gerencia/releases && -f "$previous/panel.py" ]] || { echo 'Layout inesperado; nada alterado.'; exit 1; }
-[[ ! -e "$release_dir" ]] || { echo 'Release 0.5.2 já existe; confira a instalação antes de repetir.'; exit 1; }
+[[ ! -e "$release_dir" ]] || { echo 'Release 0.8.0 já existe; confira a instalação antes de repetir.'; exit 1; }
 for path in /etc/mk-gerencia/admin.json /etc/mk-gerencia/credentials.key /var/lib/mk-gerencia/accounts.db; do
   [[ -f "$path" ]] || { echo "Ausente: $path"; exit 1; }
 done
@@ -22,10 +22,10 @@ fi
 apt-get update
 apt-get install -y --no-install-recommends certbot
 install -d -m 0755 "$release_dir" "$release_dir/web" "$release_dir/deploy"
-for file in server.py panel.py accounts.py router_actions.py domain_config.py topology.py snapshot.py live_sessions.py; do
+for file in server.py panel.py accounts.py router_actions.py domain_config.py topology.py snapshot.py live_sessions.py network.py operations.py backup.py; do
   install -m 0644 "$package_dir/$file" "$release_dir/$file"
 done
-for asset in index.html login.html app.js features.js management.js login.js style.css corporate.css mk-logo.png login-background.png; do
+for asset in index.html login.html app.js features.js operations.js management.js login.js style.css corporate.css mk-logo.png login-background.png; do
   install -m 0644 "$package_dir/web/$asset" "$release_dir/web/$asset"
 done
 for file in bootstrap.py renew_tls.py domain_setup.py; do
@@ -69,7 +69,7 @@ systemctl restart mk-gerencia
 python3 -B "$package_dir/deploy/health.py"
 systemctl enable --now mk-gerencia-domain.path certbot.timer mk-gerencia-tls.timer
 trap - ERR INT TERM
-echo "Atualização 0.5.2 concluída. Backup privado: $backup_dir"
+echo "Atualização 0.8.0 concluída. Backup privado: $backup_dir"
 python3 -c 'import json; print("Acesse: "+json.load(open("/etc/mk-gerencia/admin.json"))["origin"])'
 echo 'Contas, senha, conexão e certificados preservados. Entre novamente e use Ctrl+F5.'
 echo "Para reverter o código: sudo bash deploy/rollback.sh $backup_dir"

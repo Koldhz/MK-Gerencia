@@ -45,3 +45,47 @@ jobs:
             ( cd "$dir" && sha256sum -c MANIFEST.sha256 )
           done
 
+
+  # Real installation on a disposable virtual machine. No router is contacted.
+  implantacao:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Preparar pacotes
+        run: |
+          sudo systemctl stop nginx apache2 2>/dev/null || true
+          git worktree add ../anterior 430d378
+          (cd ../anterior && /usr/bin/python3 tools/package.py --target ubuntu-24.04)
+          /usr/bin/python3 tools/package.py --target ubuntu-24.04
+          /usr/bin/python3 tools/package.py --target ubuntu-24.04 --update
+          mkdir -p ~/vm
+          tar -xzf ../anterior/dist/mk-gerencia-0.5.2-ubuntu-24.04.tar.gz -C ~/vm
+          tar -xzf dist/mk-gerencia-0.8.0-ubuntu-24.04.tar.gz -C ~/vm
+          tar -xzf dist/mk-gerencia-update-0.8.0-ubuntu-24.04.tar.gz -C ~/vm
+      - name: Instalar 0.5.2 e ativar a conta
+        run: |
+          echo | script -qec 'sudo bash $HOME/vm/mk-gerencia-0.5.2-ubuntu-24.04/deploy/install.sh' /dev/null
+          sudo /usr/bin/python3 tests/deploy_check.py ativar 0.5.2
+      - name: Atualizar para 0.8.0 preservando a conta
+        run: |
+          sudo bash ~/vm/mk-gerencia-update-0.8.0-ubuntu-24.04/deploy/update.sh
+          sudo /usr/bin/python3 tests/deploy_check.py conferir 0.8.0
+          sudo /usr/bin/python3 tests/deploy_check.py backup 0.8.0
+      - name: Reverter para 0.5.2
+        run: |
+          sudo bash -c 'bash deploy/rollback.sh /var/backups/mk-gerencia/*'
+          sudo /usr/bin/python3 tests/deploy_check.py conferir 0.5.2
+      - name: Instalar 0.8.0 do zero
+        run: |
+          sudo systemctl disable --now mk-gerencia mk-gerencia-domain.path mk-gerencia-tls.timer nginx
+          sudo rm -rf /opt/mk-gerencia /etc/mk-gerencia /var/lib/mk-gerencia /etc/nginx/sites-enabled/mk-gerencia /etc/nginx/sites-available/mk-gerencia
+          echo | script -qec 'sudo bash $HOME/vm/mk-gerencia-0.8.0-ubuntu-24.04/deploy/install.sh' /dev/null
+          sudo /usr/bin/python3 tests/deploy_check.py ativar 0.8.0
+          sudo /usr/bin/python3 tests/deploy_check.py backup 0.8.0
+      - name: Diagnóstico em caso de falha
+        if: failure()
+        run: sudo journalctl -u mk-gerencia -u nginx --no-pager -n 80

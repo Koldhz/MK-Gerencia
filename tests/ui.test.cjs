@@ -16,6 +16,7 @@ function app() {
   });
   vm.runInContext(fs.readFileSync('web/features.js','utf8'),context);
   vm.runInContext(fs.readFileSync('web/management.js','utf8'),context);
+  vm.runInContext(fs.readFileSync('web/operations.js','utf8'),context);
   vm.runInContext(fs.readFileSync('web/app.js','utf8'),context);
   return {nodes,run:code=>vm.runInContext(code,context)};
 }

@@ -1,5 +1,6 @@
 'use strict';
-const deployment=location.protocol==='https:';
+const demo=document.documentElement?.dataset?.mode==='demo';
+const deployment=location.protocol==='https:'||demo;
 let connectionTicket='';
 let providerName='Meu provedor';
 let liveSnapshot=null,liveEnabled=false,liveBusy=false,liveError='';
@@ -114,12 +115,12 @@ function tutorial(){return `<section class="panel tutorial"><div class="panel-he
 
 function acceptSnapshot(data){
   if(data.source!=='routeros'||!Array.isArray(data.clients)||!Array.isArray(data.plans)||!Array.isArray(data.logs))throw Error('Resposta de dados reais inválida.');
-  data.plans=data.plans.filter(p=>!['default','default-encryption'].includes(p.name));liveSnapshot=data;state=data;
+  data.plans=data.plans.filter(p=>!['default','default-encryption'].includes(p.name));liveSnapshot=data;state=viewOf(data);
 }
 function paintLive(){
   const target=$('#topology-results');if(!target)return;
   if(!liveSnapshot){target.innerHTML=liveError?`<p class="error" role="alert">${esc(liveError)}</p>`:'';return;}
-  target.innerHTML=`<div class="live-status ${liveError?'stale':''}"><strong>${liveError?'Dados desatualizados':'Conectado'}</strong><small>Última coleta: ${esc(new Date(liveSnapshot.fetchedAt).toLocaleString('pt-BR'))}</small><p>${state.clients.length} clientes · ${state.plans.length} perfis · ${isAdmin()?state.logs.length+' eventos':'consulta de clientes'}</p>${liveError?`<p role="alert">${esc(liveError)}</p>`:''}${liveEnabled?`<button type="button" class="secondary" data-action="disconnect-live">${deployment?'Remover conexão salva':'Desconectar e limpar dados'}</button>`:''}</div>`;
+  target.innerHTML=`<div class="live-status ${liveError?'stale':''}"><strong>${liveError?'Dados desatualizados':'Conectado'}</strong><small>Última coleta: ${esc(new Date(liveSnapshot.fetchedAt).toLocaleString('pt-BR'))}</small><p>${state.clients.length} clientes · ${state.plans.length} perfis · ${isAdmin()?state.logs.length+' eventos':'consulta de clientes'}</p>${liveError?`<p role="alert">${esc(liveError)}</p>`:''}${liveEnabled&&!deployment?'<button type="button" class="secondary" data-action="disconnect-live">Desconectar e limpar dados</button>':''}</div>`;
 }
 function paintRefresh(){
   const button=$('[data-action=refresh]');if(button){button.disabled=liveBusy;button.classList.toggle('refreshing',liveBusy);}const target=$('#refresh-state');if(!target)return;
@@ -127,12 +128,14 @@ function paintRefresh(){
   target.classList.toggle('stale',Boolean(liveError));
 }
 function paintData(){
-  paintRefresh();if($('#dialog').open)return;
+  paintRefresh();paintRouterSelect();if($('#dialog').open)return;
   if(route==='clientes'||route==='online')updateResults();
   else if(route==='logs')updateLogs($('#log-search')?.value||'');
   else if(route==='inicio'){const input=$('#overview-search'),focused=document.activeElement===input;$('#main').innerHTML=overview();if(focused)$('#overview-search').focus({preventScroll:true});}
   else if(route==='planos')$('#main').innerHTML=plansPage();
-  else paintLive();
+  else if(route==='dhcp')updateDhcp();
+  else if(route==='monitoramento')void loadMonitoring();
+  else if(route==='roteadores')paintLive();
 }
 function clearLive(){liveEnabled=false;liveSnapshot=null;state=emptyState();paintData();}
 async function refreshLive(resume=false,force=false){
@@ -144,17 +147,16 @@ async function refreshLive(resume=false,force=false){
     if(response.status===404){clearLive();liveError='';return;}if(!response.ok||!data.ok){if(response.status===401){if(deployment){location.assign(new URL('login',document.baseURI));return;}clearLive();if(!resume)liveError='Sessão expirada. Conecte novamente.';return;}throw Error(data.error||'Falha na coleta.');}
     acceptSnapshot(data);liveEnabled=true;liveError='';
   }catch(error){if(deployment)liveEnabled=true;if(!resume||liveSnapshot||deployment)liveError=error.name==='TimeoutError'?'Tempo excedido. Nova tentativa em 20 s.':error.message;}
-  finally{liveBusy=false;paintData();}
+  finally{liveBusy=false;paintData();void loadAlerts();}
 }
 async function disconnectLive(){
   if(liveBusy){toast('Aguarde a consulta atual terminar.');return;}
-  if(deployment&&!confirm('Remover a conexão salva? Será necessário testar os dados novamente.'))return;
   try{const response=await fetch('api/connection/disconnect',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(8000)});if(!response.ok)throw Error();liveError='';clearLive();toast('Conexão removida. Dados limpos.');}
   catch{toast('Não foi possível confirmar a desconexão. Tente novamente.');}
 }
 async function setupFeatures(){
   if(!await setupAccount())return;
-  paintProvider();paintRefresh();void refreshLive(true);
+  paintProvider();paintRefresh();if(demo){const note=document.createElement('div');note.className='demo-note';note.textContent='Demonstração: todos os dados são fictícios.';document.body.prepend(note);}void refreshLive(true);
   if(deployment){const button=document.createElement('button');button.className='secondary';button.textContent='Sair';const passwordButton=document.createElement('button');passwordButton.className='secondary';passwordButton.textContent='Senha';passwordButton.dataset.manage='password';document.querySelector('.header-right').append(passwordButton);button.onclick=async()=>{const r=await fetch('api/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(r.ok)location.assign(new URL('login',document.baseURI));};document.querySelector('.header-right').append(button);}
   setInterval(()=>void refreshLive(),REFRESH_MS);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshLive();});
@@ -163,11 +165,12 @@ async function setupFeatures(){
 
 async function loadInterfaces(){
   const select=$('#traffic-interface'),result=$('#traffic-result');if(!select)return;
-  try{const data=await apiRequest('api/interfaces');if(!select.isConnected)return;select.innerHTML='<option value="">Não monitorar</option>'+data.interfaces.map(i=>`<option value="${esc(i.name)}" ${i.name===data.selected?'selected':''}>${esc(i.name)} · ${esc(i.type)}${i.running?'':' · inativa'}</option>`).join('');select.disabled=false;$('#traffic-form .primary').disabled=false;result.textContent=data.selected?'Interface salva: '+data.selected:'';}catch(error){if(result.isConnected)result.textContent=error.message;}
+  const target=selectedRouter||liveSnapshot?.routers?.[0]?.id||'';result.dataset.router=target;
+  try{const data=await apiRequest('api/interfaces?router='+target);if(!select.isConnected)return;select.innerHTML='<option value="">Não monitorar</option>'+data.interfaces.map(i=>`<option value="${esc(i.name)}" ${i.name===data.selected?'selected':''}>${esc(i.name)} · ${esc(i.type)}${i.running?'':' · inativa'}</option>`).join('');select.disabled=false;$('#traffic-form .primary').disabled=false;result.textContent=data.selected?'Interface salva: '+data.selected:'';}catch(error){if(result.isConnected)result.textContent=error.message;}
 }
 document.addEventListener('submit',async event=>{
   if(event.target.id!=='traffic-form')return;event.preventDefault();const form=event.target,button=form.querySelector('.primary');button.disabled=true;
-  try{await apiRequest('api/interfaces',{name:form.elements.interface.value});$('#traffic-result').textContent='Interface salva.';void refreshLive(true,true);}catch(error){if($('#traffic-result'))$('#traffic-result').textContent=error.message;}finally{button.disabled=false;}
+  try{await apiRequest('api/interfaces',{name:form.elements.interface.value,router:$('#traffic-result').dataset.router});$('#traffic-result').textContent='Interface salva.';void refreshLive(true,true);}catch(error){if($('#traffic-result'))$('#traffic-result').textContent=error.message;}finally{button.disabled=false;}
 });
 
 let domainPoll=null;

@@ -3,7 +3,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from topology import session_locations
 
-def connection_time(uptime, now):
+def uptime_seconds(uptime):
     if not uptime: return None
     match = re.fullmatch(r'(?:(\d+)w)?(?:(\d+)d)?(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?', uptime)
     if match and any(match.groups()):
@@ -14,6 +14,11 @@ def connection_time(uptime, now):
         if not match:return None
         values = [int(v or 0) for v in match.groups()]
         seconds=sum(a*b for a,b in zip(values,[604800,86400,3600,60,1]))
+    return seconds
+
+def connection_time(uptime, now):
+    seconds = uptime_seconds(uptime)
+    if seconds is None: return None
     try:return (now-timedelta(seconds=seconds)).isoformat()
     except OverflowError:return None
 

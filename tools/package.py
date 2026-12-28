@@ -6,11 +6,11 @@ import argparse
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent.parent
-VERSION='0.5.2'
-FILES=['panel.py','accounts.py','router_actions.py','deploy/bootstrap.py','deploy/renew_tls.py','deploy/mk-gerencia-tls.service','deploy/mk-gerencia-tls.timer','deploy/DEBIAN.md','web/management.js','web/login.html','web/login.js','tests/test_panel.py','tests/test_router_actions.py','tests/test_bootstrap.py','server.py','topology.py','snapshot.py','live_sessions.py','README.md','VALIDATION.md','RELEASE.md',
+VERSION='0.8.0'
+FILES=['panel.py','accounts.py','router_actions.py','deploy/bootstrap.py','deploy/renew_tls.py','deploy/mk-gerencia-tls.service','deploy/mk-gerencia-tls.timer','deploy/DEBIAN.md','web/management.js','web/login.html','web/login.js','tests/test_panel.py','tests/test_router_actions.py','tests/test_bootstrap.py','server.py','topology.py','snapshot.py','live_sessions.py','network.py','operations.py','backup.py','simulator.py','demo.py','README.md','VALIDATION.md','RELEASE.md',
        'deploy/install.sh','deploy/mk-gerencia.service',
-       'web/index.html','web/app.js','web/features.js','web/style.css','web/corporate.css','web/mk-logo.png','web/login-background.png',
-       'tests/test_server.py','tests/test_topology.py','tests/test_snapshot.py','tests/test_live_sessions.py','tests/test_http.py',
+       'web/index.html','web/app.js','web/features.js','web/operations.js','web/style.css','web/corporate.css','web/mk-logo.png','web/login-background.png',
+       'tests/test_server.py','tests/test_topology.py','tests/test_snapshot.py','tests/test_live_sessions.py','tests/test_http.py','tests/test_operations.py','tests/test_integration.py',
        'tests/ui.test.cjs','tests/browser-review.cjs','tools/package.py','domain_config.py','tests/test_domain.py','deploy/domain_setup.py','deploy/mk-gerencia-domain.path','deploy/mk-gerencia-domain.service','deploy/certbot-reload.sh','deploy/health.py','deploy/update.sh','deploy/rollback.sh','deploy/revert-domain.py','deploy/UPDATE.md','deploy/UBUNTU.md','LICENSE','CONTRIBUTING.md','SECURITY.md','docs/ROADMAP.md','docs/PUBLIC_RELEASE.md','docs/ARCHITECTURE.md','docs/GUIA_RAPIDO.md']
 
 def package(target='debian-13', update=False):

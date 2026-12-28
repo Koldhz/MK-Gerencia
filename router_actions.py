@@ -1,4 +1,5 @@
 """Fixed RouterOS command vocabulary; callers must enforce the account role."""
+import ipaddress
 import re
 
 
@@ -33,6 +34,8 @@ def execute(api, data):
             api.command('/ppp/active/remove', '=.id='+row['.id'])
         return {'ok':True, 'message':f'{len(sessions)} sessão(ões) encerrada(s). O equipamento do cliente pode reconectar automaticamente.' if sessions else 'O cliente já está desconectado.'}
 
+    if action == 'diagnose': return diagnose(api, data)
+    if action in DHCP_ACTIONS: return dhcp(api, action, data)
     if action not in {'client-password','client-create','client-update','client-delete','client-plan','plan-create','plan-update','plan-delete'}:
         raise ValueError('Operação inválida.')
     client = action.startswith('client-')
@@ -77,6 +80,76 @@ def execute(api, data):
     command = '/add' if action.endswith('-create') else '/remove' if action.endswith('-delete') else '/set'
     api.command(path+command, *words)
     return {'ok': True, 'message': 'Alteração aplicada ao cadastro. Sessões ativas podem exigir reconexão para assumir o novo plano.'}
+
+
+DHCP_ACTIONS = {'dhcp-reserve', 'dhcp-create', 'dhcp-update', 'dhcp-remove'}
+
+
+def dhcp(api, action, data):
+    """One reservation at a time. Conflicts are checked on the router right before writing."""
+    path = '/ip/dhcp-server/lease'
+    row = {}
+    if action != 'dhcp-create':
+        item_id = value(data, 'id')
+        if not re.fullmatch(r'\*[0-9A-Fa-f]+', item_id): raise ValueError('Concessão inválida.')
+        rows = api.command(path+'/print', '=.proplist=.id,address,mac-address,server,dynamic', '?.id='+item_id)
+        if len(rows) != 1: raise ValueError('Concessão não encontrada. Atualize a lista.')
+        row = rows[0]
+    dynamic = row.get('dynamic') == 'true'
+    if action == 'dhcp-reserve':
+        if not dynamic: raise ValueError('Este endereço já está reservado.')
+        api.command(path+'/make-static', '=.id='+item_id)
+        return {'ok': True, 'message': 'IP reservado para este equipamento.'}
+    if action != 'dhcp-create' and dynamic: raise ValueError('Reserve o IP antes de alterar.')
+    if action == 'dhcp-remove':
+        if data.get('confirmed') is not True: raise ValueError('Confirme a remoção da reserva.')
+        api.command(path+'/remove', '=.id='+item_id)
+        return {'ok': True, 'message': 'Reserva removida. O equipamento pode receber outro IP na próxima renovação.'}
+    try: address = ipaddress.IPv4Address(value(data, 'address'))
+    except ipaddress.AddressValueError: raise ValueError('Informe um IPv4 válido.') from None
+    if action == 'dhcp-create':
+        mac = value(data, 'mac').strip().upper().replace('-', ':')
+        if not re.fullmatch(r'(?:[0-9A-F]{2}:){5}[0-9A-F]{2}', mac): raise ValueError('Informe um MAC no formato AA:BB:CC:DD:EE:FF.')
+        server = value(data, 'server')
+    else: mac, server = row.get('mac-address', '').upper(), row.get('server', '')
+    if server and server != 'all' and not api.command('/ip/dhcp-server/print', '=.proplist=name', '?name='+server): raise ValueError('Servidor DHCP não encontrado.')
+    networks = []
+    for item in api.command('/ip/dhcp-server/network/print', '=.proplist=address,gateway'):
+        try: networks.append((ipaddress.ip_network(item.get('address', ''), strict=False), item.get('gateway', '')))
+        except ValueError: continue
+    inside = [(network, gateway) for network, gateway in networks if address in network]
+    if not inside: raise ValueError('O IP não pertence a nenhuma rede do servidor DHCP.')
+    if any(address in (network.network_address, network.broadcast_address) or str(address) in gateway.split(',') for network, gateway in inside):
+        raise ValueError('Este IP é da rede, do broadcast ou do gateway.')
+    for other in api.command(path+'/print', '=.proplist=.id,address,active-address,mac-address'):
+        if other.get('.id') == row.get('.id') and row: continue
+        if str(address) in (other.get('address'), other.get('active-address')): raise ValueError('IP em uso por outra concessão DHCP.')
+        if action == 'dhcp-create' and other.get('mac-address', '').upper() == mac: raise ValueError('Este MAC já possui uma concessão. Use Reservar IP na lista.')
+    if api.command('/ppp/active/print', '=.proplist=name', '?address='+str(address)): raise ValueError('IP em uso por uma sessão PPPoE.')
+    for item in api.command('/ip/address/print', '=.proplist=address'):
+        if item.get('address', '').split('/')[0] == str(address): raise ValueError('IP configurado no próprio MikroTik.')
+    words = ['=address='+str(address), '=comment='+value(data, 'comment', False, 128)]
+    if action == 'dhcp-create': api.command(path+'/add', *words, '=mac-address='+mac, '=server='+server)
+    else: api.command(path+'/set', '=.id='+item_id, *words)
+    return {'ok': True, 'message': 'Reserva salva. O equipamento assume o IP na próxima renovação.'}
+
+
+def diagnose(api, data):
+    """Individual reads. The panel fills login and address from its own collection."""
+    result = {'ok': True, 'queue': None, 'ping': None}
+    login = value(data, 'login', False)
+    if login:
+        rows = api.command('/queue/simple/print', '=.proplist=name,max-limit', '?name=<pppoe-'+login+'>')
+        if len(rows) == 1: result['queue'] = rows[0].get('max-limit')
+    if data.get('ping') is True:
+        address = str(ipaddress.IPv4Address(value(data, 'address')))
+        try: rows = api.command('/ping', '=address='+address, '=count=3')
+        except ValueError:
+            result['ping'] = {'available': False}
+        else:
+            received = sum(bool(r.get('time')) for r in rows)
+            result['ping'] = {'available': True, 'sent': len(rows), 'received': received, 'times': [r['time'] for r in rows if r.get('time')]}
+    return result
 
 
 def read_traffic(api, interface):
