@@ -2,7 +2,7 @@
 
 1. Descreva a necessidade operacional (atendimento, NOC ou instalação) em uma issue, com dados sintéticos.
 2. Crie uma branch de trabalho e faça mudanças pequenas; não inclua backups, credenciais, arquivos de clientes, prints reais ou certificados privados.
-3. Execute os testes Python e JavaScript descritos no README. Traga testes para regressões, permissões, validação de entrada e falhas da integração.
+3. Execute os testes Python e JavaScript descritos em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Traga testes para regressões, permissões, validação de entrada e falhas da integração.
 4. Abra PR com descrição, riscos, evidência de testes e instruções de rollback quando alterar implantação ou persistência.
 
 ## Diretrizes

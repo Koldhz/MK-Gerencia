@@ -34,7 +34,7 @@ def package(target='debian-13', update=False):
             info.mtime=0;info.uid=info.gid=0
             tar.addfile(info,io.BytesIO(data))
     checksum=hashlib.sha256(archive.read_bytes()).hexdigest()
-    archive.with_suffix(archive.suffix+'.sha256').write_text(f'{checksum}  {archive.name}\n',encoding='ascii')
+    archive.with_suffix(archive.suffix+'.sha256').write_text(f'{checksum}  {archive.name}\n',encoding='ascii',newline='\n')
     with tarfile.open(archive) as tar:
         assert len(tar.getmembers())==len(contents)
         assert all(m.isfile() and m.name.startswith(f'{basename}/') and '..' not in Path(m.name).parts for m in tar)
