@@ -1,0 +1,7 @@
+[Unit]
+Description=MK Gerencia domain setup request
+[Path]
+PathExists=/var/lib/mk-gerencia/domain-request.json
+Unit=mk-gerencia-domain.service
+[Install]
+WantedBy=multi-user.target

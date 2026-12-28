@@ -1,0 +1,13 @@
+[Unit]
+Description=MK Gerencia restricted domain setup
+After=nginx.service network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /opt/mk-gerencia/current/deploy/domain_setup.py
+TimeoutStartSec=360
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/etc/mk-gerencia /etc/nginx/sites-available /etc/nginx/sites-enabled /etc/letsencrypt /var/lib/letsencrypt /var/log/letsencrypt /var/lib/mk-gerencia /var/lib/mk-gerencia-domain /var/www/mk-gerencia-acme

@@ -1,0 +1,10 @@
+[Unit]
+Description=Check MK Gerencia TLS certificate daily
+
+[Timer]
+OnCalendar=daily
+Persistent=yes
+RandomizedDelaySec=3600
+
+[Install]
+WantedBy=timers.target

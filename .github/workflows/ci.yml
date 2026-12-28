@@ -1,0 +1,47 @@
+name: Validação
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Dependências de teste da distribuição
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-flask python3-cryptography
+          /usr/bin/python3 --version
+          node --version
+      - name: Python
+        run: /usr/bin/python3 -B -m unittest discover -s tests -v
+      - name: JavaScript
+        run: |
+          for f in web/*.js; do node --check "$f"; done
+          node --test tests/ui.test.cjs
+      - name: Sintaxe de implantação
+        run: |
+          for f in deploy/*.sh; do bash -n "$f"; done
+      - name: Gerar pacotes e validar manifesto
+        run: |
+          /usr/bin/python3 tools/package.py --target ubuntu-24.04
+          /usr/bin/python3 tools/package.py --target debian-13
+          /usr/bin/python3 tools/package.py --target ubuntu-24.04 --update
+          cd dist
+          for f in *.tar.gz.sha256; do sha256sum -c "$f"; done
+          for f in *.tar.gz; do
+            mkdir -p check
+            tar -xzf "$f" -C check
+            dir="check/${f%.tar.gz}"
+            ( cd "$dir" && sha256sum -c MANIFEST.sha256 )
+          done
+

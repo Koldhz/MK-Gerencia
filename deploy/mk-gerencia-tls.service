@@ -1,0 +1,9 @@
+[Unit]
+Description=Renew MK Gerencia private TLS certificate
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /opt/mk-gerencia/current/deploy/renew_tls.py
+UMask=0077
+PrivateTmp=yes
+NoNewPrivileges=yes
