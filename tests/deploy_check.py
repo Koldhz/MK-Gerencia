@@ -4,6 +4,7 @@ import http.cookiejar
 import json
 import ssl
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -27,8 +28,14 @@ class Panel:
         return content if raw else json.loads(content)
 
     def login(self, password=PASSWORD, activation=''):
-        self.call('/api/login', {'username': 'admin', 'password': password, 'activation': activation})
-        return self
+        for _ in range(8):
+            try:
+                self.call('/api/login', {'username': 'admin', 'password': password, 'activation': activation})
+                return self
+            except urllib.error.HTTPError as exc:
+                if exc.code != 429: raise
+                time.sleep(10)  # The panel limits login attempts; wait instead of weakening it.
+        raise AssertionError('O limite de tentativas não foi liberado.')
 
 
 def activate(version):
