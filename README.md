@@ -54,7 +54,6 @@ Acesse http://127.0.0.1:8086. A prévia é somente local e começa vazia. Não a
 | Ver o que já foi feito e o que falta | [Roadmap](docs/ROADMAP.md) |
 | Desenvolver e testar | [Arquitetura](docs/ARCHITECTURE.md) |
 | Contribuir ou reportar uma falha | [Contribuir](CONTRIBUTING.md) / [Segurança](SECURITY.md) |
-| Publicar o projeto | [Checklist](docs/PUBLIC_RELEASE.md) |
 
 O RouterOS é a fonte dos dados. Clientes autenticados externamente sem secret local só aparecem quando possuem sessão observada. O painel não controla cadastro financeiro nem integra ERPs.
 

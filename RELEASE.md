@@ -16,7 +16,7 @@ Olho no login; ordenação simplificada; gerador V6/V7 com guarda de versão; co
 
 Admin e técnico podem encerrar sessões PPPoE do cliente selecionado, com confirmação, sem remover secret. Backend resolve login e IDs, valida serviço/nome de todas as sessões antes da primeira remoção e não repete automaticamente em falhas. Permissões de excluir/editar secrets e consultar senhas continuam exclusivas do admin.
 
-Pacote atualiza 0.4.0/0.5.0 preservando dados. A reversão para 0.5.0 mantém domínio; retorno para 0.4 exige desativação do domínio. Validação local; sem escrita executada na CCR real.
+Pacote atualiza 0.4.0/0.5.0 preservando dados. A reversão para 0.5.0 mantém domínio; retorno para 0.4 exige desativação do domínio. Validação local; sem escrita executada em equipamento real.
 
 ## Histórico: release 0.5.0
 
@@ -30,4 +30,4 @@ Domínio: DNS direto para VM dedicada, certificado público Certbot, /mkgerencia
 
 Instalação nova e atualização da versão 0.4.0 com backup privado, release separada, health check e reversão. Não reinstala contas, não altera versão do esquema SQLite e não gera dados demonstrativos no runtime.
 
-Classificação: validação local concluída; **homologação 0.5.0 em Ubuntu/CCR/ACME pendente**. Detalhes em VALIDATION.md e deploy/UPDATE.md. Arquivos históricos 0.4.0 e tutorial 0.4.1 preservados.
+Classificação: validação local concluída; **homologação 0.5.0 em Ubuntu, equipamento real e ACME pendente**. Detalhes em VALIDATION.md e deploy/UPDATE.md.

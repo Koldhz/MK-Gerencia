@@ -1,6 +1,6 @@
 # Atualizar para MK Gerência 0.8.0
 
-Para instalação existente 0.4.0 a 0.5.2, inclusive com patch de tutorial 0.4.1, em Ubuntu Server 24.04 LTS ou Debian 13. O atualizador não redefine senha, não executa bootstrap, não modifica cadastros do MikroTik e não remove a conexão. Não execute install.sh para atualizar.
+Para instalação existente 0.4.0 a 0.5.2, em Ubuntu Server 24.04 LTS ou Debian 13. O atualizador não redefine senha, não executa bootstrap, não modifica cadastros do MikroTik e não remove a conexão. Não execute install.sh para atualizar.
 
 Copie **os dois arquivos abaixo** por SFTP/SCP para a mesma pasta na VM. Se `ls` não mostrar ambos, transfira antes de executar.
 
@@ -27,7 +27,7 @@ Se a nova versão não responder, o script tenta restaurar o link anterior e rei
 
 1. Em Configurações → Tráfego atual, escolha a WAN/uplink e salve. Compare RX/TX com WinBox → Interfaces. Download = RX, upload = TX na interface escolhida; outra topologia pode inverter o significado em relação ao cliente.
 2. Para Mostrar senha PPPoE, em WinBox → System → Users → Groups, adicione **sensitive** ao grupo exclusivo da API, mantendo read/write/api. Não altere grupos compartilhados sem revisar os usuários. A senha só é consultada ao clicar, para administrador.
-3. O gerador é para configuração inicial de outro roteador. **Não execute novamente na CCR que já funciona.** Ele aborta se API-SSL já está ativa ou o usuário já existe. Não usa digest-algorithm, incompatível com o RouterOS 6.49 observado. Cria CA, certificado de servidor, grupo e usuário exclusivo, restringindo origem /32. O .rsc contém a senha informada: apague esse arquivo da CCR e do computador após usar. Baixe e envie somente o .crt da CA no formulário.
+3. O gerador é para configuração inicial de outro roteador. **Não execute novamente no MikroTik que já funciona.** Ele aborta se API-SSL já está ativa ou o usuário já existe. Não usa digest-algorithm, incompatível com o RouterOS 6.49 observado. Cria CA, certificado de servidor, grupo e usuário exclusivo, restringindo origem /32. O .rsc contém a senha informada: apague esse arquivo do MikroTik e do computador após usar. Baixe e envie somente o .crt da CA no formulário.
 4. Em Configurações → Acesso pelo domínio, preencha somente o domínio e aceite os termos para emitir o certificado. Exemplo de URL final: `https://seu-dominio.com.br/mkgerencia/`.
 
 ## Domínio
@@ -62,7 +62,7 @@ A reversão do código preserva dados atuais, pois não há migração destrutiv
 - Planos default ocultos; tráfego da interface comparado com WinBox.
 - Reinício da VM sem perder usuários, conexão e preferências.
 - Domínio, login em /mkgerencia/, certificado confiável, renovação simulada e retorno ao IP.
-- Escritas PPPoE/plano somente em cadastros descartáveis autorizados. Não há ensaio de escrita nova em CCR real nesta entrega.
+- Escritas PPPoE/plano somente em cadastros descartáveis autorizados. As escritas foram testadas somente em MikroTik simulado.
 
 Pacote para homologação; testes locais não comprovam execução de systemd/nginx/Certbot na sua VM. Não há garantia absoluta de segurança.
 
@@ -74,11 +74,11 @@ Login centralizado com fundo de fibra óptica, fontes maiores, nome do provedor 
 
 - Olho no login para mostrar/ocultar a senha digitada (oculta por padrão).
 - Ordenação única por conexões recentes, além de mais tempo conectado.
-- Gerador com escolha explícita V6 (6.49) ou V7; o script aborta antes de alterar a CCR se a versão não corresponder. A API usada pelo painel é a API nativa TLS em ambas.
+- Gerador com escolha explícita V6 (6.49) ou V7; o script aborta antes de alterar o MikroTik se a versão não corresponder. A API usada pelo painel é a API nativa TLS em ambas.
 - Derrubar conexão disponível para admin e técnico. Confirmação obrigatória; remove somente sessões PPPoE ativas do login selecionado, inclusive sessões sem secret local. Não apaga nem bloqueia o cadastro. O equipamento pode reconectar imediatamente. Sem sessão ativa, não há escrita. Se o transporte falhar, confira a lista antes de repetir: pode ter ocorrido desconexão parcial.
 - Resposta de senha ausente ou formada só por asteriscos deixa de ser exibida como senha real. O administrador recebe orientação de permissão. A senha real só pode ser exibida quando o MikroTik a fornece.
 
-### Liberar a senha PPPoE na CCR já conectada
+### Liberar a senha PPPoE no MikroTik já conectado
 
 Abra Configurações → Já tenho a API configurada → Gerar ajuste de permissões. Informe o **usuário dedicado da API** e V6/V7, copie o bloco e execute no WinBox com administrador. O script cria um grupo exclusivo read/write/api/sensitive e o atribui somente a esse usuário; não altera certificado, senha, porta ou IP permitido. Por proteção, recusa usuário admin e contas cujo grupo atual não comece com mk-. Nesses casos confira manualmente em System → Users → Groups e marque sensitive somente no grupo apropriado. Não execute o gerador de instalação inicial na API que já funciona.
 
