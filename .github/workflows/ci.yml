@@ -55,6 +55,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Quem usa a porta 443
+        run: sudo ss -ltnp '( sport = :443 )'
       - name: Preparar pacotes
         run: |
           git worktree add ../anterior 430d378
@@ -87,6 +89,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Quem usa a porta 443
+        run: sudo ss -ltnp '( sport = :443 )'
       - name: Instalar 0.8.0 do zero
         run: |
           /usr/bin/python3 tools/package.py --target ubuntu-24.04
